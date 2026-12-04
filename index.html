@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Cross Me — Bridge Crossing Challenge</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&family=Space+Grotesk:wght@600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <div class="app-shell">
+      <!-- Top HUD -->
+      <header class="hud">
+        <div class="brand">
+          <div class="brand-mark" aria-hidden="true">🌉</div>
+          <div>
+            <h1>Cross Me</h1>
+            <p class="subtitle">Bridge Crossing Challenge · Queue &amp; Stack Puzzle</p>
+          </div>
+        </div>
+
+        <div class="hud-metrics">
+          <div class="metric health-metric">
+            <div class="metric-header">
+              <span class="metric-label">Bridge Life</span>
+              <span id="health-value" class="metric-value mono">100%</span>
+            </div>
+            <div
+              class="health-track"
+              role="progressbar"
+              aria-label="Bridge health"
+              aria-valuemin="0"
+              aria-valuemax="100"
+              aria-valuenow="100"
+            >
+              <div id="health-fill" class="health-fill" style="width: 100%"></div>
+            </div>
+          </div>
+
+          <div class="metric stat-pill">
+            <span class="metric-label">Crossed</span>
+            <span id="crossed-count" class="metric-value mono">0 / 7</span>
+          </div>
+
+          <div class="metric stat-pill">
+            <span class="metric-label">Score</span>
+            <span id="score-value" class="metric-value mono">0</span>
+          </div>
+
+          <div class="metric stat-pill">
+            <span class="metric-label">Stack Bonus</span>
+            <span id="bonus-value" class="metric-value mono">+0</span>
+          </div>
+        </div>
+
+        <div class="hud-actions">
+          <button id="btn-rules" class="btn-ghost" type="button">Rules</button>
+          <button id="btn-reset" class="btn-secondary" type="button">New Game</button>
+        </div>
+      </header>
+
+      <!-- Hero Bridge Scene -->
+      <main class="main-stage">
+        <section class="bridge-scene" aria-label="Bridge crossing simulation">
+          <div class="sky-backdrop">
+            <div class="cloud cloud-1"></div>
+            <div class="cloud cloud-2"></div>
+          </div>
+
+          <!-- Left Bank -->
+          <div class="bank bank-left">
+            <div class="bank-badge">Left Bank · Waiting</div>
+            <div id="left-bank-crowd" class="bank-crowd"></div>
+          </div>
+
+          <!-- River & Bridge -->
+          <div class="river-span">
+            <div id="damage-float" class="damage-float" aria-live="polite"></div>
+
+            <div id="bridge-structure" class="bridge-structure">
+              <div class="bridge-cables"></div>
+              <div class="bridge-deck">
+                <span class="plank"></span>
+                <span class="plank"></span>
+                <span class="plank"></span>
+                <span class="plank"></span>
+                <span class="plank"></span>
+                <span class="plank"></span>
+                <span class="plank"></span>
+                <span class="plank"></span>
+              </div>
+              <div id="walker" class="walker hidden" aria-hidden="true"></div>
+            </div>
+
+            <div class="river-water">
+              <div class="wave wave-1"></div>
+              <div class="wave wave-2"></div>
+            </div>
+          </div>
+
+          <!-- Right Bank -->
+          <div class="bank bank-right">
+            <div class="bank-badge bank-badge-safe">Right Bank · Safe</div>
+            <div id="right-bank-crowd" class="bank-crowd"></div>
+          </div>
+        </section>
+
+        <!-- Smart Guidance + Action Controls -->
+        <section class="controls-panel" aria-label="Game controls">
+          <div id="turn-hint" class="turn-hint" aria-live="polite"></div>
+
+          <div class="action-grid">
+            <button id="btn-cross" class="action-btn btn-cross" type="button">
+              <span class="key-cap">1</span>
+              <span class="btn-text">
+                <strong>Cross Bridge</strong>
+                <small>Dequeue front &amp; cross</small>
+              </span>
+            </button>
+
+            <button id="btn-push" class="action-btn btn-push" type="button">
+              <span class="key-cap">2</span>
+              <span class="btn-text">
+                <strong>Push to Stack</strong>
+                <small>Dequeue front → Stack</small>
+              </span>
+            </button>
+
+            <button id="btn-pop" class="action-btn btn-pop" type="button">
+              <span class="key-cap">3</span>
+              <span class="btn-text">
+                <strong>Pop from Stack</strong>
+                <small>Pop top → Queue rear</small>
+              </span>
+            </button>
+
+            <button id="btn-rear" class="action-btn btn-rear" type="button">
+              <span class="key-cap">4</span>
+              <span class="btn-text">
+                <strong>Move to Rear</strong>
+                <small>Dequeue front → Queue rear</small>
+              </span>
+            </button>
+          </div>
+        </section>
+
+        <!-- Live Data Structures Dock -->
+        <section class="structures-dock" aria-label="Queue and Stack state">
+          <div class="structure-card queue-card">
+            <div class="card-header">
+              <div>
+                <h2>Waiting Queue <span class="tag-pill">FIFO</span></h2>
+                <p>Front person acts first; new arrivals join the rear.</p>
+              </div>
+              <span id="queue-size" class="size-badge mono">7</span>
+            </div>
+            <div class="queue-flow-labels">
+              <span>← DEQUEUE (Front)</span>
+              <span>ENQUEUE (Rear) ←</span>
+            </div>
+            <div id="queue-list" class="queue-list"></div>
+          </div>
+
+          <div class="structure-card stack-card">
+            <div class="card-header">
+              <div>
+                <h2>Temporary Stack <span class="tag-pill">LIFO</span></h2>
+                <p>Hold the Heavy traveler here while others cross safely.</p>
+              </div>
+              <span id="stack-size" class="size-badge mono">0</span>
+            </div>
+            <div id="stack-list" class="stack-list"></div>
+          </div>
+        </section>
+
+        <!-- Compact Operation Log -->
+        <section class="log-strip" aria-label="Operation history">
+          <span class="log-title">Operation Log</span>
+          <ul id="log-list" class="log-list"></ul>
+        </section>
+      </main>
+    </div>
+
+    <!-- Win / Game Over Modal -->
+    <div id="end-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+      <div class="modal-card">
+        <div id="modal-icon" class="modal-icon" aria-hidden="true">🏆</div>
+        <h2 id="modal-title">All Travelers Crossed!</h2>
+        <p id="modal-subtitle" class="modal-subtitle"></p>
+
+        <div class="modal-stats">
+          <div class="modal-stat">
+            <span>Crossing Score</span>
+            <strong id="modal-score" class="mono">0</strong>
+          </div>
+          <div class="modal-stat">
+            <span>Stack Bonus</span>
+            <strong id="modal-bonus" class="mono">+0</strong>
+          </div>
+          <div class="modal-stat">
+            <span>Total Score</span>
+            <strong id="modal-total" class="mono">0</strong>
+          </div>
+          <div class="modal-stat">
+            <span>Bridge Remaining</span>
+            <strong id="modal-health" class="mono">0%</strong>
+          </div>
+        </div>
+
+        <button id="btn-play-again" class="btn-primary-lg" type="button">Play Again</button>
+      </div>
+    </div>
+
+    <!-- Rules Modal -->
+    <div id="rules-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="rules-title">
+      <div class="modal-card rules-card">
+        <h2 id="rules-title">How to Play Cross Me</h2>
+        <ul class="rules-list">
+          <li><strong>FIFO Queue:</strong> Only the <strong>FRONT</strong> person in the queue can cross, be pushed to the stack, or move to the rear.</li>
+          <li><strong>Bridge Damage:</strong> Normal travelers reduce bridge life by <strong>5%</strong>. The Heavy traveler (2x) reduces it by <strong>50%</strong>.</li>
+          <li><strong>Don't Break the Bridge:</strong> If bridge life reaches <strong>0%</strong>, the bridge collapses and the game is over.</li>
+          <li><strong>Stack Strategy Bonus:</strong> Push the Heavy traveler onto the <strong>Stack</strong>, let the normal travelers cross, then <strong>Pop</strong> the Heavy traveler back to the queue rear to cross last for maximum bonus points!</li>
+        </ul>
+        <button id="btn-close-rules" class="btn-primary-lg" type="button">Got It</button>
+      </div>
+    </div>
+
+    <script type="module" src="./src/renderer.js"></script>
+  </body>
+</html>
